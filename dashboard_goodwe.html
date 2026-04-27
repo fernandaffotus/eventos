@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Evento GoodWe — Análise Comercial</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0e14;
+    --surface: #131720;
+    --surface2: #1a2030;
+    --border: #232b3e;
+    --accent: #00e5a0;
+    --accent2: #3b82f6;
+    --accent3: #f59e0b;
+    --danger: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; min-height: 100vh; }
+
+  /* HEADER */
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 18px 32px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+  .header-logo { font-family: var(--mono); font-size: 11px; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; border: 1px solid var(--accent); padding: 4px 10px; border-radius: 3px; }
+  .header-title { font-size: 16px; font-weight: 700; color: var(--text); }
+  .header-sub { font-size: 12px; color: var(--muted); margin-left: auto; font-family: var(--mono); }
+  .header-date { font-family: var(--mono); font-size: 11px; color: var(--accent3); background: rgba(245,158,11,0.1); padding: 4px 10px; border-radius: 3px; border: 1px solid rgba(245,158,11,0.3); }
+
+  /* MAIN */
+  .main { padding: 24px 32px; max-width: 1600px; margin: 0 auto; }
+
+  /* SECTION TITLES */
+  .section-title { font-family: var(--mono); font-size: 10px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* KPI CARDS */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 32px; }
+  .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 18px 20px; position: relative; overflow: hidden; transition: border-color 0.2s; }
+  .kpi-card:hover { border-color: var(--accent); }
+  .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--accent); opacity: 0.6; }
+  .kpi-card.blue::before { background: var(--accent2); }
+  .kpi-card.amber::before { background: var(--accent3); }
+  .kpi-card.red::before { background: var(--danger); }
+  .kpi-label { font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+  .kpi-value { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--accent); line-height: 1; }
+  .kpi-card.blue .kpi-value { color: var(--accent2); }
+  .kpi-card.amber .kpi-value { color: var(--accent3); }
+  .kpi-card.red .kpi-value { color: var(--danger); }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+  /* FILTERS */
+  .filters-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+  .filters-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; }
+  .filter-group { display: flex; flex-direction: column; gap: 6px; }
+  .filter-label { font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; }
+  select, input[type=text] { background: var(--surface2); border: 1px solid var(--border); border-radius: 5px; color: var(--text); padding: 8px 10px; font-size: 13px; font-family: var(--sans); width: 100%; outline: none; transition: border-color 0.2s; }
+  select:focus, input:focus { border-color: var(--accent); }
+  .btn-reset { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 8px 16px; border-radius: 5px; cursor: pointer; font-family: var(--mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; transition: all 0.2s; width: 100%; }
+  .btn-reset:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-export { background: var(--accent); border: 1px solid var(--accent); color: #000; padding: 8px 16px; border-radius: 5px; cursor: pointer; font-family: var(--mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; transition: all 0.2s; width: 100%; font-weight: 700; }
+  .btn-export:hover { background: #00ffc0; }
+
+  /* CHARTS */
+  .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
+  .chart-title { font-family: var(--mono); font-size: 10px; letter-spacing: 2px; color: var(--accent); text-transform: uppercase; margin-bottom: 16px; }
+  .chart-wrap { position: relative; height: 220px; }
+  .chart-wrap-tall { position: relative; height: 300px; }
+
+  /* TABLE */
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); gap: 12px; flex-wrap: wrap; }
+  .table-count { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .table-count span { color: var(--accent); }
+  .tbl-container { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  thead tr { background: var(--surface2); }
+  th { padding: 10px 14px; text-align: left; font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; white-space: nowrap; cursor: pointer; user-select: none; border-bottom: 1px solid var(--border); }
+  th:hover { color: var(--accent); }
+  th.sorted-asc::after { content: ' ▲'; color: var(--accent); }
+  th.sorted-desc::after { content: ' ▼'; color: var(--accent); }
+  td { padding: 9px 14px; border-bottom: 1px solid rgba(35,43,62,0.5); white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+  tr:hover td { background: var(--surface2); }
+  tr:last-child td { border-bottom: none; }
+
+  /* BADGES */
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-family: var(--mono); font-size: 9px; letter-spacing: 1px; text-transform: uppercase; font-weight: 700; }
+  .badge-acima { background: rgba(0,229,160,0.12); color: var(--accent); border: 1px solid rgba(0,229,160,0.3); }
+  .badge-dentro { background: rgba(59,130,246,0.12); color: var(--accent2); border: 1px solid rgba(59,130,246,0.3); }
+  .badge-abaixo { background: rgba(245,158,11,0.12); color: var(--accent3); border: 1px solid rgba(245,158,11,0.3); }
+  .badge-sem { background: rgba(100,116,139,0.12); color: var(--muted); border: 1px solid rgba(100,116,139,0.3); }
+  .badge-hist { background: rgba(0,229,160,0.08); color: #64d4a8; border: 1px solid rgba(0,229,160,0.2); }
+  .badge-no-hist { background: rgba(239,68,68,0.08); color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
+
+  /* LEITURA CELL */
+  .leitura-cell { font-style: italic; color: var(--muted); font-size: 11.5px; max-width: 200px; }
+
+  /* PAGINATION */
+  .pagination { display: flex; align-items: center; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--border); justify-content: center; }
+  .page-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); padding: 5px 12px; border-radius: 4px; cursor: pointer; font-family: var(--mono); font-size: 11px; transition: all 0.2s; }
+  .page-btn:hover, .page-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(0,229,160,0.08); }
+  .page-btn:disabled { opacity: 0.3; cursor: default; }
+  .page-info { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 28px; max-width: 600px; width: 100%; max-height: 80vh; overflow-y: auto; }
+  .modal-title { font-family: var(--mono); font-size: 12px; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 20px; }
+  .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal-field { background: var(--surface2); border-radius: 6px; padding: 12px 14px; }
+  .modal-field-label { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+  .modal-field-value { font-size: 13px; color: var(--text); }
+  .modal-close { float: right; background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 4px 10px; border-radius: 4px; cursor: pointer; font-family: var(--mono); font-size: 10px; transition: all 0.2s; }
+  .modal-close:hover { border-color: var(--danger); color: var(--danger); }
+  .modal-leitura { background: rgba(0,229,160,0.06); border: 1px solid rgba(0,229,160,0.2); border-radius: 6px; padding: 12px 14px; margin-top: 12px; font-style: italic; color: var(--accent); font-size: 13px; grid-column: 1/-1; }
+  .view-btn { background: transparent; border: 1px solid var(--accent2); color: var(--accent2); padding: 3px 8px; border-radius: 3px; cursor: pointer; font-family: var(--mono); font-size: 9px; letter-spacing: 1px; transition: all 0.2s; }
+  .view-btn:hover { background: rgba(59,130,246,0.15); }
+
+  /* SCROLL */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  @media (max-width: 768px) {
+    .main { padding: 16px; }
+    .charts-grid { grid-template-columns: 1fr; }
+    .modal-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">GoodWe</div>
+  <div class="header-title">Dashboard — Análise de Evento Comercial</div>
+  <div class="header-sub">Base: 2025–2026 &nbsp;|&nbsp; Cruzamento por CNPJ</div>
+  <div class="header-date" id="currentDate">—</div>
+</div>
+
+<div class="main">
+
+  <!-- KPIs -->
+  <div class="section-title">Painel Executivo</div>
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <!-- FILTERS -->
+  <div class="section-title">Filtros Interativos</div>
+  <div class="filters-panel">
+    <div class="filters-grid">
+      <div class="filter-group">
+        <label class="filter-label">Buscar</label>
+        <input type="text" id="searchInput" placeholder="CNPJ, empresa, cidade…">
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Status</label>
+        <select id="filterStatus">
+          <option value="">Todos</option>
+          <option value="Com histórico">Com histórico</option>
+          <option value="Sem histórico">Sem histórico</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Classificação</label>
+        <select id="filterClass">
+          <option value="">Todos</option>
+          <option value="Acima da média">Acima da média</option>
+          <option value="Dentro da média">Dentro da média</option>
+          <option value="Abaixo da média">Abaixo da média</option>
+          <option value="Sem histórico">Sem histórico</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Cidade</label>
+        <select id="filterCidade"></select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Vendedor</label>
+        <select id="filterVendedor"></select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Forma de Pagamento</label>
+        <select id="filterPagamento"></select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Tipo de Frete</label>
+        <select id="filterFrete">
+          <option value="">Todos</option>
+          <option value="CIF">CIF</option>
+          <option value="FOB">FOB</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Ação</label>
+        <button class="btn-reset" onclick="resetFilters()">↺ Limpar Filtros</button>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Exportar</label>
+        <button class="btn-export" onclick="exportCSV()">⬇ Exportar CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="section-title">Análise Visual</div>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Top 10 — Receita Total (R$)</div>
+      <div class="chart-wrap-tall"><canvas id="chartReceita"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Top 10 — Potência Total (kWp)</div>
+      <div class="chart-wrap-tall"><canvas id="chartPotencia"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Top 10 — Número de Pedidos</div>
+      <div class="chart-wrap-tall"><canvas id="chartPedidos"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Mais Dias Sem Comprar</div>
+      <div class="chart-wrap-tall"><canvas id="chartDias"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Distribuição por Cidade</div>
+      <div class="chart-wrap"><canvas id="chartCidade"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Distribuição por Forma de Pagamento</div>
+      <div class="chart-wrap"><canvas id="chartPagamento"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Com vs Sem Histórico</div>
+      <div class="chart-wrap"><canvas id="chartHistorico"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Classificação vs Média Geral</div>
+      <div class="chart-wrap"><canvas id="chartClass"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Frequência Média de Compra (dias)</div>
+      <div class="chart-wrap"><canvas id="chartFreq"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Faixas de Ticket Médio (R$)</div>
+      <div class="chart-wrap"><canvas id="chartTicket"></canvas></div>
+    </div>
+    <div class="chart-card" style="grid-column: 1/-1">
+      <div class="chart-title">Top 10 Vendedores — Receita dos Clientes do Evento</div>
+      <div class="chart-wrap"><canvas id="chartVendedor"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="section-title">Tabela de Clientes</div>
+  <div class="table-wrap">
+    <div class="table-header">
+      <div class="table-count">Exibindo <span id="countDisplay">—</span> clientes</div>
+    </div>
+    <div class="tbl-container">
+      <table id="mainTable">
+        <thead>
+          <tr>
+            <th onclick="sortTable('razao_social')">Empresa</th>
+            <th onclick="sortTable('cnpj')">CNPJ</th>
+            <th onclick="sortTable('cidade')">Cidade</th>
+            <th onclick="sortTable('vendedor')">Vendedor</th>
+            <th onclick="sortTable('qtd_pedidos')">Pedidos</th>
+            <th onclick="sortTable('receita_total')">Receita Total</th>
+            <th onclick="sortTable('potencia_total')">Potência (kWp)</th>
+            <th onclick="sortTable('ticket_medio')">Ticket Médio</th>
+            <th onclick="sortTable('ultima_compra')">Última Compra</th>
+            <th onclick="sortTable('dias_ultima_compra')">Dias Sem Compra</th>
+            <th onclick="sortTable('freq_media')">Freq. Média</th>
+            <th>Pag. Preferida</th>
+            <th onclick="sortTable('classificacao')">Classificação</th>
+            <th onclick="sortTable('status')">Status</th>
+            <th>Leitura Comercial</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pagination"></div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal" id="modalContent">
+    <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">✕ Fechar</button>
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-grid" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// DADOS — gerados a partir do cruzamento das bases
+// Para atualizar: substitua o objeto DATA abaixo
+// ═══════════════════════════════════════════════════════
+const DATA = {"kpis":{"total_cnpjs":52,"com_historico":42,"sem_historico":10,"receita_total":17721355.22,"potencia_total":15106.37,"ticket_medio_geral":19775.05,"avg_pedidos":17.5,"avg_dias_ultima_compra":71.8,"avg_receita":421937.03,"avg_potencia":359.675,"avg_freq":35.8},"clientes":[{"cnpj":"10654927000107","razao_social":"3e Soluções","cidade":"Não informado","vendedor":"Não informado","qtd_pedidos":0,"potencia_total":0,"receita_total":0,"ticket_medio":0,"data_cadastro":"Não informado","tempo_cadastro":"Não informado","ultima_compra":"Sem compra","dias_ultima_compra":null,"freq_media":"Sem recorrência","forma_pagamento":"Não informado","tipo_frete":"Não informado","status":"Sem histórico","email":"matheus.sousa@3esolucoes.com.br","telefone":"(88) 99218-0204","classificacao":"Sem histórico","leitura":"Cliente de evento com oportunidade de ativação","regiao":"Não informado","uf":"Não informado","equipe":"Não informado"},{"cnpj":"11657248000146","razao_social":"JANNAILSON CALIXTO MARTINS","cidade":"Sousa","vendedor":"MIRELLA DE MENDONCA E SOUZA","qtd_pedidos":17,"potencia_total":529.34,"receita_total":620274.32,"ticket_medio":36486.72,"data_cadastro":"31/08/2022","tempo_cadastro":"1335 dias","ultima_compra":"05/02/2026","dias_ultima_compra":81,"freq_media":"25 dias","forma_pagamento":"A VISTA (BOLETO )","tipo_frete":"CIF","status":"Com histórico","email":"jannailsom@hotmail.com","telefone":"(83) 99152-8974","regiao":"Nordeste","uf":"PB","equipe":"NORDESTE EIXO NORTE","classificacao":"Acima da média","leitura":"Cliente com boa receita, mas baixa frequência"},{"cnpj":"12253717000124","razao_social":"Execulte Consultoria & projetos","cidade":"Não informado","vendedor":"Não informado","qtd_pedidos":0,"potencia_total":0,"receita_total":0,"ticket_medio":0,"data_cadastro":"Não informado","tempo_cadastro":"Não informado","ultima_compra":"Sem compra","dias_ultima_compra":null,"freq_media":"Sem recorrência","forma_pagamento":"Não informado","tipo_frete":"Não informado","status":"Sem histórico","email":"oinali2019@gmail.com","telefone":"(85) 98774-4443","classificacao":"Sem histórico","leitura":"Cliente de evento com oportunidade de ativação","regiao":"Não informado","uf":"Não informado","equipe":"Não informado"},{"cnpj":"18580745000132","razao_social":"MAIS SERVICOS DO BRASIL LTDA","cidade":"Eusebio","vendedor":"GABRIEL SANTOS SIMON","qtd_pedidos":1,"potencia_total":11.78,"receita_total":15902.45,"ticket_medio":15902.45,"data_cadastro":"17/10/2024","tempo_cadastro":"557 dias","ultima_compra":"24/02/2026","dias_ultima_compra":62,"freq_media":"Sem recorrência","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"elias@cleanenergybrasil.com.br","telefone":"(85) 99955-9967","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente novo com potencial"},{"cnpj":"19349656000142","razao_social":"NETXSOLAR","cidade":"Não informado","vendedor":"Não informado","qtd_pedidos":0,"potencia_total":0,"receita_total":0,"ticket_medio":0,"data_cadastro":"Não informado","tempo_cadastro":"Não informado","ultima_compra":"Sem compra","dias_ultima_compra":null,"freq_media":"Sem recorrência","forma_pagamento":"Não informado","tipo_frete":"Não informado","status":"Sem histórico","email":"silvaneto15@hotmail.com","telefone":"(88) 99763-7557","classificacao":"Sem histórico","leitura":"Cliente de evento com oportunidade de ativação","regiao":"Não informado","uf":"Não informado","equipe":"Não informado"},{"cnpj":"22607439000110","razao_social":"PERCEPTEC - SOLUCOES EM TECNOLOGIA","cidade":"Não informado","vendedor":"Não informado","qtd_pedidos":0,"potencia_total":0,"receita_total":0,"ticket_medio":0,"data_cadastro":"Não informado","tempo_cadastro":"Não informado","ultima_compra":"Sem compra","dias_ultima_compra":null,"freq_media":"Sem recorrência","forma_pagamento":"Não informado","tipo_frete":"Não informado","status":"Sem histórico","email":"suporteantonio81@gmail.com","telefone":"(81) 99177-4174","classificacao":"Sem histórico","leitura":"Cliente de evento com oportunidade de ativação","regiao":"Não informado","uf":"Não informado","equipe":"Não informado"},{"cnpj":"23289766000133","razao_social":"SUNPRIME ENERGIA SOLAR LTDA","cidade":"Natal","vendedor":"OCTAVIO AUGUSTO GOMES CARVALHO","qtd_pedidos":104,"potencia_total":835.535,"receita_total":1107380.65,"ticket_medio":10647.89,"data_cadastro":"23/04/2024","tempo_cadastro":"734 dias","ultima_compra":"17/04/2026","dias_ultima_compra":10,"freq_media":"4 dias","forma_pagamento":"FINANCIAMENTO","tipo_frete":"CIF","status":"Com histórico","email":"eduardosr.eng@gmail.com","telefone":"(84) 99969-7141","regiao":"Nordeste","uf":"RN","equipe":"NORDESTE EIXO NORTE","classificacao":"Acima da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"24873052000130","razao_social":"GRUPO ENERGY RHAK SERVICOS LTDA","cidade":"Fortaleza","vendedor":"ANNA KAROLINY LIMA DE SOUZA","qtd_pedidos":11,"potencia_total":106.095,"receita_total":137800.91,"ticket_medio":12527.36,"data_cadastro":"23/02/2024","tempo_cadastro":"794 dias","ultima_compra":"16/04/2026","dias_ultima_compra":11,"freq_media":"43 dias","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"Jascaka.m@gmail.com","telefone":"(85) 99612-4069","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"26947586000190","razao_social":"COESA ENGENHARIA","cidade":"Não informado","vendedor":"Não informado","qtd_pedidos":0,"potencia_total":0,"receita_total":0,"ticket_medio":0,"data_cadastro":"Não informado","tempo_cadastro":"Não informado","ultima_compra":"Sem compra","dias_ultima_compra":null,"freq_media":"Sem recorrência","forma_pagamento":"Não informado","tipo_frete":"Não informado","status":"Sem histórico","email":"danyellenevesbandeira@gmail.com","telefone":"(88) 99936-2575","classificacao":"Sem histórico","leitura":"Cliente de evento com oportunidade de ativação","regiao":"Não informado","uf":"Não informado","equipe":"Não informado"},{"cnpj":"28587212000136","razao_social":"FACILITIES ENGENHARIA E SERVICOS LTDA","cidade":"Mossoro","vendedor":"HELEN BRAGANCA BORBA BRUNORO","qtd_pedidos":5,"potencia_total":68.58,"receita_total":81851.87,"ticket_medio":16370.37,"data_cadastro":"06/06/2023","tempo_cadastro":"1056 dias","ultima_compra":"13/03/2026","dias_ultima_compra":45,"freq_media":"90 dias","forma_pagamento":"A VISTA (BOLETO )","tipo_frete":"CIF","status":"Com histórico","email":"pliniomax@outlook.com","telefone":"(84) 99171-0097","regiao":"Nordeste","uf":"RN","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"32276233000108","razao_social":"E E SOLAR-CE COMERCIO E SERVICOS EM ENERGIAS RENOVAVEIS LTDA","cidade":"Maranguape","vendedor":"IGOR FARIA LIMA","qtd_pedidos":44,"potencia_total":2668.23,"receita_total":3157522.09,"ticket_medio":71761.87,"data_cadastro":"01/04/2022","tempo_cadastro":"1487 dias","ultima_compra":"16/03/2026","dias_ultima_compra":42,"freq_media":"10 dias","forma_pagamento":"CARTÃO DE CRÉDITO","tipo_frete":"CIF","status":"Com histórico","email":"ananda@sunteb.com.br","telefone":"(85) 98524-1761","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Acima da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"32340893000100","razao_social":"JOSE KLAUBER GURGEL NOBREGA DE QUEIROZ 09873217495","cidade":"Mossoro","vendedor":"GABRIEL FALCAO MARTINS","qtd_pedidos":24,"potencia_total":357.83,"receita_total":407217.19,"ticket_medio":16967.38,"data_cadastro":"11/09/2023","tempo_cadastro":"959 dias","ultima_compra":"17/04/2026","dias_ultima_compra":10,"freq_media":"16 dias","forma_pagamento":"A VISTA (BOLETO )","tipo_frete":"CIF","status":"Com histórico","email":"carneiro3809@gmail.com","telefone":"(84) 98752-0613","regiao":"Nordeste","uf":"RN","equipe":"NORDESTE EIXO NORTE","classificacao":"Acima da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"33003522000104","razao_social":"WorkSun","cidade":"Não informado","vendedor":"Não informado","qtd_pedidos":0,"potencia_total":0,"receita_total":0,"ticket_medio":0,"data_cadastro":"Não informado","tempo_cadastro":"Não informado","ultima_compra":"Sem compra","dias_ultima_compra":null,"freq_media":"Sem recorrência","forma_pagamento":"Não informado","tipo_frete":"Não informado","status":"Sem histórico","email":"contato@worksun.com.br","telefone":"(83) 98836-0649","classificacao":"Sem histórico","leitura":"Cliente de evento com oportunidade de ativação","regiao":"Não informado","uf":"Não informado","equipe":"Não informado"},{"cnpj":"3311844000141","razao_social":"W M MARQUES NETO","cidade":"Tejucuoca","vendedor":"LIANDRA RIBEIRO DUTRA DA SILVA","qtd_pedidos":3,"potencia_total":17.28,"receita_total":20408.74,"ticket_medio":6802.91,"data_cadastro":"26/04/2023","tempo_cadastro":"1097 dias","ultima_compra":"19/11/2025","dias_ultima_compra":159,"freq_media":"56 dias","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"wilsonmotos@outlook.com","telefone":"(85) 99417-1114","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"33524747000106","razao_social":"INTERSOLARIS COMERCIO E SERVICOS LTDA","cidade":"Mossoro","vendedor":"EVILLYN CASTRO DE ALMEIDA DUQUE","qtd_pedidos":10,"potencia_total":70.03,"receita_total":87036.87,"ticket_medio":8703.69,"data_cadastro":"03/05/2022","tempo_cadastro":"1455 dias","ultima_compra":"19/12/2025","dias_ultima_compra":129,"freq_media":"37 dias","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"intersolarisrn@gmail.com","telefone":"(84) 99182-2321","regiao":"Nordeste","uf":"RN","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"33638921000133","razao_social":"IRANILDO ALVES FERREIRA LTDA","cidade":"Fortaleza","vendedor":"NILO JUNIOR DO NASCIMENTO LUCAS","qtd_pedidos":2,"potencia_total":46.2,"receita_total":51426.75,"ticket_medio":25713.38,"data_cadastro":"29/08/2025","tempo_cadastro":"241 dias","ultima_compra":"30/01/2026","dias_ultima_compra":87,"freq_media":"30 dias","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"ferreirapromocoes2023@gmail.com","telefone":"(85) 99174-0027","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"33651184000109","razao_social":"GURGEL AZEVEDO E TEOFILO SERVICOS DE ENGENHARIA LTDA","cidade":"Sao Miguel","vendedor":"KETHELIN DOS REIS OLIVEIRA","qtd_pedidos":28,"potencia_total":294.655,"receita_total":330128.38,"ticket_medio":11790.3,"data_cadastro":"08/08/2023","tempo_cadastro":"993 dias","ultima_compra":"23/04/2026","dias_ultima_compra":4,"freq_media":"10 dias","forma_pagamento":"A VISTA (BOLETO )","tipo_frete":"CIF","status":"Com histórico","email":"jpl_engenharia@hotmail.com","telefone":"(84) 99930-0037","regiao":"Nordeste","uf":"RN","equipe":"NORDESTE EIXO NORTE","classificacao":"Acima da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"34091649000187","razao_social":"QUALISOL SOLUCOES EM ENERGIA LTDA","cidade":"Mossoro","vendedor":"MIRELLA DE MENDONCA E SOUZA","qtd_pedidos":20,"potencia_total":172.875,"receita_total":206158.59,"ticket_medio":10307.93,"data_cadastro":"30/06/2022","tempo_cadastro":"1397 dias","ultima_compra":"27/11/2025","dias_ultima_compra":151,"freq_media":"16 dias","forma_pagamento":"A VISTA (BOLETO )","tipo_frete":"CIF","status":"Com histórico","email":"alsf3007@gmail.com","telefone":"(84) 99903-7350","regiao":"Nordeste","uf":"RN","equipe":"NORDESTE EIXO NORTE","classificacao":"Dentro da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"34549028000102","razao_social":"LIDIA GONCALVES CANDIDO","cidade":"Maracanau","vendedor":"ALEXANDRE DA ROS SCOPEL","qtd_pedidos":1,"potencia_total":7.93,"receita_total":10112.4,"ticket_medio":10112.4,"data_cadastro":"15/09/2022","tempo_cadastro":"1320 dias","ultima_compra":"04/06/2025","dias_ultima_compra":327,"freq_media":"Sem recorrência","forma_pagamento":"A VISTA (BOLETO )","tipo_frete":"CIF","status":"Com histórico","email":"goncalveslidia58@gmail.com","telefone":"(85) 98699-8749","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO SUL","classificacao":"Abaixo da média","leitura":"Cliente antigo sem compra recente"},{"cnpj":"35826004000108","razao_social":"GEORGE HENRY SANTOS ARNAUD","cidade":"Guarabira","vendedor":"RAMON DA COSTA XAVIER","qtd_pedidos":11,"potencia_total":157.36,"receita_total":199073.52,"ticket_medio":18097.59,"data_cadastro":"07/12/2022","tempo_cadastro":"1237 dias","ultima_compra":"09/04/2026","dias_ultima_compra":18,"freq_media":"41 dias","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"eduardofigueiredooficial@gmail.com","telefone":"(83) 98654-1674","regiao":"Nordeste","uf":"PB","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"35873049000133","razao_social":"PRESENCA ENGENHARIA E SOLUCOES LTDA","cidade":"Fortaleza","vendedor":"EVILLYN CASTRO DE ALMEIDA DUQUE","qtd_pedidos":6,"potencia_total":208.9,"receita_total":219204.76,"ticket_medio":36534.13,"data_cadastro":"19/06/2023","tempo_cadastro":"1043 dias","ultima_compra":"12/03/2026","dias_ultima_compra":46,"freq_media":"80 dias","forma_pagamento":"A VISTA (BOLETO )","tipo_frete":"CIF","status":"Com histórico","email":"presencaenergiasolar@gmail.com","telefone":"(85) 98129-5990","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"35998631000126","razao_social":"PULSE ENERGY LTDA","cidade":"Fortaleza","vendedor":"THALYTA NERY MARCIANO","qtd_pedidos":17,"potencia_total":289.83,"receita_total":323417.78,"ticket_medio":19024.58,"data_cadastro":"18/04/2023","tempo_cadastro":"1105 dias","ultima_compra":"17/12/2025","dias_ultima_compra":131,"freq_media":"20 dias","forma_pagamento":"CARTÃO DE CRÉDITO","tipo_frete":"CIF","status":"Com histórico","email":"httpx.anna.v08@gmail.com","telefone":"(85) 98901-0560","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Dentro da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"36090887000101","razao_social":"ELEKTRON SOLAR - SERVICOS & SOLUCOES EM ENERGIA SOLAR LTDA","cidade":"Mossoro","vendedor":"ALEXANDRE VIEIRA FRAGA","qtd_pedidos":9,"potencia_total":58.195,"receita_total":76313.73,"ticket_medio":8479.3,"data_cadastro":"26/12/2022","tempo_cadastro":"1218 dias","ultima_compra":"29/09/2025","dias_ultima_compra":210,"freq_media":"31 dias","forma_pagamento":"FINANCIAMENTO","tipo_frete":"CIF","status":"Com histórico","email":"contato@elektronsolar.com.br","telefone":"(84) 98135-2139","regiao":"Nordeste","uf":"RN","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente antigo sem compra recente"},{"cnpj":"36385437000138","razao_social":"vendas e serviços","cidade":"Não informado","vendedor":"Não informado","qtd_pedidos":0,"potencia_total":0,"receita_total":0,"ticket_medio":0,"data_cadastro":"Não informado","tempo_cadastro":"Não informado","ultima_compra":"Sem compra","dias_ultima_compra":null,"freq_media":"Sem recorrência","forma_pagamento":"Não informado","tipo_frete":"Não informado","status":"Sem histórico","email":"jeandson123456789@gmail.com","telefone":"(86) 99409-3601","classificacao":"Sem histórico","leitura":"Cliente de evento com oportunidade de ativação","regiao":"Não informado","uf":"Não informado","equipe":"Não informado"},{"cnpj":"37770091000154","razao_social":"FRANCISCO JEFFERSON DA COSTA PEREIRA 47942096300","cidade":"Aracoiaba","vendedor":"ANNA KAROLINY LIMA DE SOUZA","qtd_pedidos":11,"potencia_total":64.795,"receita_total":83144.42,"ticket_medio":7558.58,"data_cadastro":"24/04/2023","tempo_cadastro":"1099 dias","ultima_compra":"13/04/2026","dias_ultima_compra":14,"freq_media":"40 dias","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"wattsenergy@hotmail.com","telefone":"(85) 99109-1076","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"38004895000105","razao_social":"A2L ENERGIA LTDA - ME","cidade":"Fortaleza","vendedor":"MELRY RENATA CASTRO SCHER","qtd_pedidos":2,"potencia_total":16.8,"receita_total":18695.33,"ticket_medio":9347.66,"data_cadastro":"16/08/2022","tempo_cadastro":"1350 dias","ultima_compra":"05/11/2025","dias_ultima_compra":173,"freq_media":"5 dias","forma_pagamento":"FINANCIAMENTO","tipo_frete":"CIF","status":"Com histórico","email":"bruna.santos@cearaenergia.com.br","telefone":"(85) 99135-5840","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"38155634000196","razao_social":"IRACEMA SOLAR LTDA","cidade":"Fortaleza","vendedor":"RAMON DA COSTA XAVIER","qtd_pedidos":49,"potencia_total":528.18,"receita_total":614449.79,"ticket_medio":12539.79,"data_cadastro":"27/10/2022","tempo_cadastro":"1278 dias","ultima_compra":"01/04/2026","dias_ultima_compra":26,"freq_media":"7 dias","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"kerenhapuquelimamatos@gmail.com","telefone":"(85) 99293-8841","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Acima da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"39257037000135","razao_social":"NB SOLUCOES EM ENERGIA LTDA","cidade":"Fortaleza","vendedor":"KETHELIN DOS REIS OLIVEIRA","qtd_pedidos":48,"potencia_total":3261.68,"receita_total":3896761.11,"ticket_medio":81182.52,"data_cadastro":"25/04/2023","tempo_cadastro":"1098 dias","ultima_compra":"06/04/2026","dias_ultima_compra":21,"freq_media":"9 dias","forma_pagamento":"CARTÃO DE CRÉDITO","tipo_frete":"CIF","status":"Com histórico","email":"ismaelsbezerra@gmail.com","telefone":"(88) 99656-7576","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Acima da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"39478327000109","razao_social":"ECOSOL COMERCIO E SERVICOS FOTOVOLTAICOS LTDA","cidade":"Pindoretama","vendedor":"RAMON DA COSTA XAVIER","qtd_pedidos":20,"potencia_total":175.24,"receita_total":206631.82,"ticket_medio":10331.59,"data_cadastro":"20/04/2023","tempo_cadastro":"1103 dias","ultima_compra":"26/02/2026","dias_ultima_compra":60,"freq_media":"19 dias","forma_pagamento":"FINANCIAMENTO","tipo_frete":"CIF","status":"Com histórico","email":"izabelcerb@gmail.com","telefone":"(85) 98680-3912","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Dentro da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"39544758000126","razao_social":"NUARA DE S AGUIAR","cidade":"Angicos","vendedor":"THAYNARA SILVA DE OLIVEIRA","qtd_pedidos":11,"potencia_total":118.3,"receita_total":143812.19,"ticket_medio":13073.84,"data_cadastro":"10/08/2022","tempo_cadastro":"1356 dias","ultima_compra":"22/04/2026","dias_ultima_compra":5,"freq_media":"45 dias","forma_pagamento":"A VISTA (BOLETO )","tipo_frete":"CIF","status":"Com histórico","email":"caiopetronios@gmail.com","telefone":"(84) 99972-8670","regiao":"Nordeste","uf":"RN","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"40373160000109","razao_social":"E J F DA SILVA ENERGIA SOLAR","cidade":"Caruaru","vendedor":"EVILLYN CASTRO DE ALMEIDA DUQUE","qtd_pedidos":35,"potencia_total":318.06,"receita_total":402167.79,"ticket_medio":11490.51,"data_cadastro":"24/11/2023","tempo_cadastro":"885 dias","ultima_compra":"08/04/2026","dias_ultima_compra":19,"freq_media":"13 dias","forma_pagamento":"A VISTA (BOLETO )","tipo_frete":"CIF","status":"Com histórico","email":"solmeengenharia@gmail.com","telefone":"(81) 99402-1333","regiao":"Nordeste","uf":"PE","equipe":"NORDESTE EIXO NORTE","classificacao":"Acima da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"41222698000177","razao_social":"SOLENERGY CAICO LTDA","cidade":"Caico","vendedor":"MIRELLA DE MENDONCA E SOUZA","qtd_pedidos":45,"potencia_total":654.98,"receita_total":783209.9,"ticket_medio":17404.66,"data_cadastro":"29/03/2022","tempo_cadastro":"1490 dias","ultima_compra":"14/01/2026","dias_ultima_compra":103,"freq_media":"8 dias","forma_pagamento":"A VISTA (BOLETO )","tipo_frete":"CIF","status":"Com histórico","email":"enge.beatrizbelo@gmail.com","telefone":"(84) 99910-4906","regiao":"Nordeste","uf":"RN","equipe":"NORDESTE EIXO NORTE","classificacao":"Acima da média","leitura":"Cliente com boa receita, mas baixa frequência"},{"cnpj":"41986950000114","razao_social":"WS SOLUCOES E SERVICOS TECNOLOGICOS LTDA","cidade":"Caucaia","vendedor":"ALLYSON COSTA SILVA","qtd_pedidos":1,"potencia_total":11.59,"receita_total":13851.6,"ticket_medio":13851.6,"data_cadastro":"10/12/2024","tempo_cadastro":"503 dias","ultima_compra":"23/01/2026","dias_ultima_compra":94,"freq_media":"Sem recorrência","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"ermeson.cavacalcant@gmail.com","telefone":"(88) 99681-2009","regiao":"Nordeste","uf":"CE","equipe":"BDR/CANAL DIGITAL","classificacao":"Abaixo da média","leitura":"Cliente novo com potencial"},{"cnpj":"42378045000144","razao_social":"CEARA POWER SOLUCOES EM ENERGIA SOLAR LTDA","cidade":"Fortaleza","vendedor":"ANNA KAROLINY LIMA DE SOUZA","qtd_pedidos":13,"potencia_total":289.67,"receita_total":285887.64,"ticket_medio":21991.36,"data_cadastro":"09/08/2022","tempo_cadastro":"1357 dias","ultima_compra":"09/02/2026","dias_ultima_compra":77,"freq_media":"33 dias","forma_pagamento":"A VISTA (BOLETO )","tipo_frete":"CIF","status":"Com histórico","email":"thyagomendonca@cearapower.com.br","telefone":"(85) 99662-9659","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Dentro da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"43525950000142","razao_social":"Cais engenharia e arquitetura Ltda","cidade":"Não informado","vendedor":"Não informado","qtd_pedidos":0,"potencia_total":0,"receita_total":0,"ticket_medio":0,"data_cadastro":"Não informado","tempo_cadastro":"Não informado","ultima_compra":"Sem compra","dias_ultima_compra":null,"freq_media":"Sem recorrência","forma_pagamento":"Não informado","tipo_frete":"Não informado","status":"Sem histórico","email":"felipe.t.lima@gmail.com","telefone":"(85) 98513-4982","classificacao":"Sem histórico","leitura":"Cliente de evento com oportunidade de ativação","regiao":"Não informado","uf":"Não informado","equipe":"Não informado"},{"cnpj":"44090110000167","razao_social":"44.090.110 DENIS DUARTE VIANA","cidade":"Mossoro","vendedor":"LUCRIS CUZZUOL BROMONSCHENKEL","qtd_pedidos":25,"potencia_total":259.625,"receita_total":315674.59,"ticket_medio":12626.98,"data_cadastro":"20/02/2024","tempo_cadastro":"797 dias","ultima_compra":"01/04/2026","dias_ultima_compra":26,"freq_media":"19 dias","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"denisduarte98@yahoo.com.br","telefone":"(84) 99694-1034","regiao":"Nordeste","uf":"RN","equipe":"NORDESTE EIXO NORTE","classificacao":"Acima da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"45556001000155","razao_social":"L S BORGES ENERGIA","cidade":"Bezerros","vendedor":"RAFAEL CESAR LEONARDO ZANI ","qtd_pedidos":3,"potencia_total":23.305,"receita_total":31633.59,"ticket_medio":10544.53,"data_cadastro":"27/11/2023","tempo_cadastro":"882 dias","ultima_compra":"27/02/2026","dias_ultima_compra":59,"freq_media":"202 dias","forma_pagamento":"FINANCIAMENTO","tipo_frete":"CIF","status":"Com histórico","email":"celiosoutomaior@gmail.com","telefone":"(81) 99984-1970","regiao":"Nordeste","uf":"PE","equipe":"CENTRO OESTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"45687454000110","razao_social":"R M MEGA SOLAR LTDA","cidade":"Sao Benedito","vendedor":"ALEXANDRE VIEIRA FRAGA","qtd_pedidos":2,"potencia_total":39.68,"receita_total":41266.92,"ticket_medio":20633.46,"data_cadastro":"19/01/2026","tempo_cadastro":"98 dias","ultima_compra":"24/04/2026","dias_ultima_compra":3,"freq_media":"31 dias","forma_pagamento":"A VISTA (BOLETO )","tipo_frete":"CIF","status":"Com histórico","email":"ronaldomoraesmedeiros@gmail.com","telefone":"(88) 98846-3123","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"47257644000123","razao_social":"M N SERVICOS E CONSTRUCOES LTDA","cidade":"Meruoca","vendedor":"JOHNY ANTONY SILVA DONATO","qtd_pedidos":12,"potencia_total":76.225,"receita_total":93113.95,"ticket_medio":7759.5,"data_cadastro":"16/08/2024","tempo_cadastro":"619 dias","ultima_compra":"30/03/2026","dias_ultima_compra":28,"freq_media":"35 dias","forma_pagamento":"CARTÃO DE CRÉDITO","tipo_frete":"CIF","status":"Com histórico","email":"mnservicoseconstrucoes@gmail.com","telefone":"(88) 99316-0735","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"47974015000114","razao_social":"E-ESOLAR ENERGIAS RENOVAVEIS FOTOVOLTAICA RN5 LTDA","cidade":"Natal","vendedor":"IGOR FARIA LIMA","qtd_pedidos":7,"potencia_total":47.935,"receita_total":59775.1,"ticket_medio":8539.3,"data_cadastro":"23/05/2025","tempo_cadastro":"339 dias","ultima_compra":"14/04/2026","dias_ultima_compra":13,"freq_media":"54 dias","forma_pagamento":"A VISTA (BOLETO )","tipo_frete":"CIF","status":"Com histórico","email":"igorflm@outlook.com","telefone":"(31) 98737-8788","regiao":"Nordeste","uf":"RN","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"48279365000123","razao_social":"LUCAS FELIPPE ALVES DE MORAIS 07417805345","cidade":"Acopiara","vendedor":"ITALO DA FONSECA SOUZA","qtd_pedidos":9,"potencia_total":120.355,"receita_total":130756.42,"ticket_medio":14528.49,"data_cadastro":"12/12/2024","tempo_cadastro":"501 dias","ultima_compra":"10/12/2025","dias_ultima_compra":138,"freq_media":"20 dias","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"lucasfelippe089@gmail.com","telefone":"(88) 98147-6373","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"49233787000120","razao_social":"JOAO MARCOS DE OLIVEIRA SOUSA LTDA","cidade":"Paraipaba","vendedor":"IGOR FARIA LIMA","qtd_pedidos":48,"potencia_total":1231.315,"receita_total":1355435.06,"ticket_medio":28238.23,"data_cadastro":"19/05/2025","tempo_cadastro":"343 dias","ultima_compra":"20/04/2026","dias_ultima_compra":7,"freq_media":"7 dias","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"eng.gabriellavieira@gmail.com","telefone":"(75) 92140-0435","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Acima da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"51186425000178","razao_social":"IAV ENERGIAS SUSTENTAVEIS E TECNOLOGIAS LTDA","cidade":"Eusebio","vendedor":"IGOR FARIA LIMA","qtd_pedidos":10,"potencia_total":317.5,"receita_total":315050.54,"ticket_medio":31505.05,"data_cadastro":"22/04/2024","tempo_cadastro":"735 dias","ultima_compra":"15/04/2026","dias_ultima_compra":12,"freq_media":"29 dias","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"IURI@V2SOLUCOES.COM","telefone":"(85) 98125-3020","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Dentro da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"51268020000189","razao_social":"POWER MAIS ENERGIA LTDA","cidade":"Teresina","vendedor":"JOAO GUILHERME BARBOSA PEREIRA","qtd_pedidos":7,"potencia_total":95.61,"receita_total":111180.35,"ticket_medio":15882.91,"data_cadastro":"06/07/2023","tempo_cadastro":"1026 dias","ultima_compra":"25/11/2025","dias_ultima_compra":153,"freq_media":"54 dias","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"luizfernandojp@gmail.com","telefone":"(83) 99683-3300","regiao":"Nordeste","uf":"PI","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"53117442000189","razao_social":"DLS Energia e Serviços Eletricos LTDA","cidade":"Não informado","vendedor":"Não informado","qtd_pedidos":0,"potencia_total":0,"receita_total":0,"ticket_medio":0,"data_cadastro":"Não informado","tempo_cadastro":"Não informado","ultima_compra":"Sem compra","dias_ultima_compra":null,"freq_media":"Sem recorrência","forma_pagamento":"Não informado","tipo_frete":"Não informado","status":"Sem histórico","email":"domingosneto1960@gmail.com","telefone":"(85) 9952-7184","classificacao":"Sem histórico","leitura":"Cliente de evento com oportunidade de ativação","regiao":"Não informado","uf":"Não informado","equipe":"Não informado"},{"cnpj":"54868262000100","razao_social":"54.868.262 HELIO ALVES DE LIRA JUNIOR","cidade":"Santa Cruz do Capibaribe","vendedor":"MIRELLA DE MENDONCA E SOUZA","qtd_pedidos":41,"potencia_total":492.01,"receita_total":562898.37,"ticket_medio":13729.23,"data_cadastro":"23/05/2024","tempo_cadastro":"704 dias","ultima_compra":"20/04/2026","dias_ultima_compra":7,"freq_media":"12 dias","forma_pagamento":"A VISTA (BOLETO )","tipo_frete":"CIF","status":"Com histórico","email":"helioenergiasolar@hotmail.com","telefone":"(81) 99140-2150","regiao":"Nordeste","uf":"PE","equipe":"NORDESTE EIXO NORTE","classificacao":"Acima da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"56417982000176","razao_social":"56.417.982 RICARDO PIERRE NASCIMENTO DE SOUZA","cidade":"Juazeiro","vendedor":"LAYSAR MARCELINO BARRETO","qtd_pedidos":1,"potencia_total":18.6,"receita_total":19699.42,"ticket_medio":19699.42,"data_cadastro":"25/09/2025","tempo_cadastro":"214 dias","ultima_compra":"22/12/2025","dias_ultima_compra":126,"freq_media":"Sem recorrência","forma_pagamento":"A VISTA (BOLETO )","tipo_frete":"CIF","status":"Com histórico","email":"ricardopierre1@hotmail.com","telefone":"(87) 99988-5368","regiao":"Nordeste","uf":"BA","equipe":"NORDESTE EIXO SUL","classificacao":"Abaixo da média","leitura":"Cliente novo com potencial"},{"cnpj":"57170321000151","razao_social":"57.170.321 JOSE HENRIQUE PEREIRA","cidade":"Ico","vendedor":"NILO JUNIOR DO NASCIMENTO LUCAS","qtd_pedidos":6,"potencia_total":50.515,"receita_total":62947.95,"ticket_medio":10491.32,"data_cadastro":"16/10/2024","tempo_cadastro":"558 dias","ultima_compra":"16/03/2026","dias_ultima_compra":42,"freq_media":"67 dias","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"icosol1213@gmail.com","telefone":"(88) 98135-4384","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"57176872000122","razao_social":"57.176.872 THAIS DA SILVA REIS","cidade":"Beberibe","vendedor":"ALEXANDRE VIEIRA FRAGA","qtd_pedidos":13,"potencia_total":968.495,"receita_total":1089038.26,"ticket_medio":83772.17,"data_cadastro":"27/01/2025","tempo_cadastro":"455 dias","ultima_compra":"24/02/2026","dias_ultima_compra":62,"freq_media":"30 dias","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"hlsolar2022@gmail.com","telefone":"(85) 98161-3869","regiao":"Nordeste","uf":"CE","equipe":"NORDESTE EIXO NORTE","classificacao":"Acima da média","leitura":"Cliente com boa receita, mas baixa frequência"},{"cnpj":"60670959000166","razao_social":"JARDEL DA SILVA RAMALHO","cidade":"Santa Rita","vendedor":"KETHELIN DOS REIS OLIVEIRA","qtd_pedidos":4,"potencia_total":16.16,"receita_total":20590.52,"ticket_medio":5147.63,"data_cadastro":"28/06/2025","tempo_cadastro":"303 dias","ultima_compra":"20/04/2026","dias_ultima_compra":7,"freq_media":"76 dias","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"ramalho.jardel@gmail.com","telefone":"(83) 99988-6661","regiao":"Nordeste","uf":"PB","equipe":"NORDESTE EIXO NORTE","classificacao":"Abaixo da média","leitura":"Cliente ativo e recorrente"},{"cnpj":"61173727000165","razao_social":"C R M SERVICOS E MANUTENCAO LTDA","cidade":"Natal","vendedor":"GENTILE LIRA FELIPE","qtd_pedidos":1,"potencia_total":9.1,"receita_total":12451.59,"ticket_medio":12451.59,"data_cadastro":"06/06/2025","tempo_cadastro":"325 dias","ultima_compra":"23/09/2025","dias_ultima_compra":216,"freq_media":"Sem recorrência","forma_pagamento":"PIX","tipo_frete":"CIF","status":"Com histórico","email":"solcleanenergy@gmail.com","telefone":"(84) 98711-5808","regiao":"Nordeste","uf":"RN","equipe":"BDR/CANAL DIGITAL","classificacao":"Abaixo da média","leitura":"Cliente antigo sem compra recente"},{"cnpj":"65471934000157","razao_social":"ANB BIO ENERGIA","cidade":"Não informado","vendedor":"Não informado","qtd_pedidos":0,"potencia_total":0,"receita_total":0,"ticket_medio":0,"data_cadastro":"Não informado","tempo_cadastro":"Não informado","ultima_compra":"Sem compra","dias_ultima_compra":null,"freq_media":"Sem recorrência","forma_pagamento":"Não informado","tipo_frete":"Não informado","status":"Sem histórico","email":"gliceriomonte@gmail.com","telefone":"(85) 99401-0927","classificacao":"Sem histórico","leitura":"Cliente de evento com oportunidade de ativação","regiao":"Não informado","uf":"Não informado","equipe":"Não informado"}]};
+
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let filtered = [...DATA.clientes];
+let sortCol = 'receita_total';
+let sortDir = -1;
+let page = 1;
+const PAGE_SIZE = 15;
+let charts = {};
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('currentDate').textContent = new Date().toLocaleDateString('pt-BR');
+  renderKPIs();
+  populateFilters();
+  renderCharts();
+  applyFilters();
+  document.getElementById('searchInput').addEventListener('input', applyFilters);
+  document.getElementById('filterStatus').addEventListener('change', applyFilters);
+  document.getElementById('filterClass').addEventListener('change', applyFilters);
+  document.getElementById('filterCidade').addEventListener('change', applyFilters);
+  document.getElementById('filterVendedor').addEventListener('change', applyFilters);
+  document.getElementById('filterPagamento').addEventListener('change', applyFilters);
+  document.getElementById('filterFrete').addEventListener('change', applyFilters);
+});
+
+// ═══════════════════════════════════════════════════════
+// KPIs
+// ═══════════════════════════════════════════════════════
+function renderKPIs() {
+  const k = DATA.kpis;
+  const kpis = [
+    { label: 'CNPJs Analisados', value: k.total_cnpjs, sub: 'total do evento', cls: '' },
+    { label: 'Com Histórico', value: k.com_historico, sub: `${((k.com_historico/k.total_cnpjs)*100).toFixed(0)}% do total`, cls: '' },
+    { label: 'Sem Histórico', value: k.sem_historico, sub: 'oportunidade de ativação', cls: 'red' },
+    { label: 'Receita Total', value: 'R$ ' + fmt(k.receita_total), sub: '2025 + 2026', cls: 'blue' },
+    { label: 'Potência Total', value: fmt(k.potencia_total) + ' kWp', sub: 'gerada pelos clientes', cls: 'blue' },
+    { label: 'Ticket Médio Geral', value: 'R$ ' + fmt(k.ticket_medio_geral), sub: 'entre clientes com histórico', cls: 'amber' },
+    { label: 'Média de Pedidos', value: k.avg_pedidos, sub: 'por cliente com histórico', cls: 'amber' },
+    { label: 'Média Dias Sem Compra', value: Math.round(k.avg_dias_ultima_compra) + ' d', sub: 'média geral do grupo', cls: '' },
+  ];
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
+    <div class="kpi-card ${k.cls}">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// FILTERS
+// ═══════════════════════════════════════════════════════
+function populateFilters() {
+  const cidades = [...new Set(DATA.clientes.map(c=>c.cidade).filter(x=>x!=='Não informado'))].sort();
+  const vendedores = [...new Set(DATA.clientes.map(c=>c.vendedor).filter(x=>x!=='Não informado'))].sort();
+  const pagamentos = [...new Set(DATA.clientes.map(c=>c.forma_pagamento).filter(x=>x!=='Não informado'))].sort();
+  populate('filterCidade', cidades);
+  populate('filterVendedor', vendedores);
+  populate('filterPagamento', pagamentos);
+}
+function populate(id, opts) {
+  const el = document.getElementById(id);
+  el.innerHTML = '<option value="">Todos</option>' + opts.map(o=>`<option value="${o}">${o}</option>`).join('');
+}
+function applyFilters() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const status = document.getElementById('filterStatus').value;
+  const cls = document.getElementById('filterClass').value;
+  const cidade = document.getElementById('filterCidade').value;
+  const vendedor = document.getElementById('filterVendedor').value;
+  const pag = document.getElementById('filterPagamento').value;
+  const frete = document.getElementById('filterFrete').value;
+  filtered = DATA.clientes.filter(c => {
+    if (search && !JSON.stringify(c).toLowerCase().includes(search)) return false;
+    if (status && c.status !== status) return false;
+    if (cls && c.classificacao !== cls) return false;
+    if (cidade && c.cidade !== cidade) return false;
+    if (vendedor && c.vendedor !== vendedor) return false;
+    if (pag && c.forma_pagamento !== pag) return false;
+    if (frete && c.tipo_frete !== frete) return false;
+    return true;
+  });
+  sortData();
+  page = 1;
+  renderTable();
+}
+function resetFilters() {
+  ['searchInput','filterStatus','filterClass','filterCidade','filterVendedor','filterPagamento','filterFrete'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el.tagName === 'INPUT') el.value = ''; else el.value = '';
+  });
+  applyFilters();
+}
+
+// ═══════════════════════════════════════════════════════
+// SORT
+// ═══════════════════════════════════════════════════════
+function sortTable(col) {
+  if (sortCol === col) sortDir *= -1; else { sortCol = col; sortDir = -1; }
+  document.querySelectorAll('th').forEach(th => th.className = '');
+  const ths = document.querySelectorAll('th');
+  const cols = ['razao_social','cnpj','cidade','vendedor','qtd_pedidos','receita_total','potencia_total','ticket_medio','ultima_compra','dias_ultima_compra','freq_media','','classificacao','status','',''];
+  const idx = cols.indexOf(col);
+  if (idx>=0) ths[idx].className = sortDir===1?'sorted-asc':'sorted-desc';
+  sortData();
+  renderTable();
+}
+function sortData() {
+  filtered.sort((a,b) => {
+    let av = a[sortCol], bv = b[sortCol];
+    if (av === null) av = sortDir===1 ? Infinity : -Infinity;
+    if (bv === null) bv = sortDir===1 ? Infinity : -Infinity;
+    if (typeof av === 'string') return sortDir * av.localeCompare(bv, 'pt-BR');
+    return sortDir * (av - bv);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// TABLE
+// ═══════════════════════════════════════════════════════
+function renderTable() {
+  const start = (page-1)*PAGE_SIZE, end = start+PAGE_SIZE;
+  const rows = filtered.slice(start, end);
+  document.getElementById('countDisplay').textContent = filtered.length;
+  document.getElementById('tableBody').innerHTML = rows.map(c => `
+    <tr>
+      <td title="${c.razao_social}"><strong>${c.razao_social}</strong></td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${fmtCNPJ(c.cnpj)}</td>
+      <td>${c.cidade}</td>
+      <td title="${c.vendedor}" style="max-width:140px;overflow:hidden;text-overflow:ellipsis">${c.vendedor}</td>
+      <td style="text-align:right;font-family:var(--mono)">${c.qtd_pedidos}</td>
+      <td style="text-align:right;font-family:var(--mono);color:var(--accent)">${c.receita_total>0?'R$ '+fmt(c.receita_total):'—'}</td>
+      <td style="text-align:right;font-family:var(--mono)">${c.potencia_total>0?c.potencia_total.toFixed(2):'—'}</td>
+      <td style="text-align:right;font-family:var(--mono)">${c.ticket_medio>0?'R$ '+fmt(c.ticket_medio):'—'}</td>
+      <td style="font-family:var(--mono);font-size:11px">${c.ultima_compra}</td>
+      <td style="text-align:right;font-family:var(--mono);color:${diasColor(c.dias_ultima_compra)}">${c.dias_ultima_compra!==null?c.dias_ultima_compra+'d':'—'}</td>
+      <td style="font-family:var(--mono);font-size:11px">${c.freq_media}</td>
+      <td style="font-size:11px">${c.forma_pagamento}</td>
+      <td>${classBadge(c.classificacao)}</td>
+      <td>${statusBadge(c.status)}</td>
+      <td class="leitura-cell" title="${c.leitura}">${c.leitura}</td>
+      <td><button class="view-btn" onclick='openModal(${JSON.stringify(c)})'>ver</button></td>
+    </tr>`).join('');
+  renderPagination();
+}
+function diasColor(d) {
+  if (d===null) return 'var(--muted)';
+  if (d<=30) return 'var(--accent)';
+  if (d<=90) return 'var(--accent3)';
+  return 'var(--danger)';
+}
+function classBadge(c) {
+  const map = {'Acima da média':'badge-acima','Dentro da média':'badge-dentro','Abaixo da média':'badge-abaixo','Sem histórico':'badge-sem'};
+  return `<span class="badge ${map[c]||'badge-sem'}">${c}</span>`;
+}
+function statusBadge(s) {
+  return s==='Com histórico'
+    ? '<span class="badge badge-hist">Com histórico</span>'
+    : '<span class="badge badge-no-hist">Sem histórico</span>';
+}
+function fmtCNPJ(v) {
+  v = v.replace(/\D/g,'').padStart(14,'0');
+  return v.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5');
+}
+
+// ═══════════════════════════════════════════════════════
+// PAGINATION
+// ═══════════════════════════════════════════════════════
+function renderPagination() {
+  const total = Math.ceil(filtered.length/PAGE_SIZE);
+  let html = `<button class="page-btn" onclick="goPage(${page-1})" ${page<=1?'disabled':''}>‹</button>`;
+  for (let i=1;i<=total;i++) {
+    if (i===1||i===total||Math.abs(i-page)<=2) html+=`<button class="page-btn ${i===page?'active':''}" onclick="goPage(${i})">${i}</button>`;
+    else if (Math.abs(i-page)===3) html+=`<span class="page-info">…</span>`;
+  }
+  html+=`<button class="page-btn" onclick="goPage(${page+1})" ${page>=total?'disabled':''}>›</button>`;
+  document.getElementById('pagination').innerHTML = html;
+}
+function goPage(p) {
+  const total = Math.ceil(filtered.length/PAGE_SIZE);
+  if (p<1||p>total) return;
+  page=p; renderTable();
+}
+
+// ═══════════════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════════════
+function openModal(c) {
+  document.getElementById('modalTitle').textContent = c.razao_social;
+  const fields = [
+    ['CNPJ', fmtCNPJ(c.cnpj)],
+    ['Cidade / UF', c.cidade + (c.uf!=='Não informado'?' / '+c.uf:'')],
+    ['Vendedor', c.vendedor],
+    ['Equipe', c.equipe],
+    ['Data Cadastro', c.data_cadastro],
+    ['Tempo Cadastro', c.tempo_cadastro],
+    ['Status', c.status],
+    ['Classificação', c.classificacao],
+    ['Pedidos (2025-26)', c.qtd_pedidos],
+    ['Receita Total', c.receita_total>0?'R$ '+fmt(c.receita_total):'—'],
+    ['Potência Total', c.potencia_total>0?c.potencia_total.toFixed(3)+' kWp':'—'],
+    ['Ticket Médio', c.ticket_medio>0?'R$ '+fmt(c.ticket_medio):'—'],
+    ['Última Compra', c.ultima_compra],
+    ['Dias Sem Compra', c.dias_ultima_compra!==null?c.dias_ultima_compra+' dias':'—'],
+    ['Frequência Média', c.freq_media],
+    ['Forma de Pagamento', c.forma_pagamento],
+    ['Tipo de Frete', c.tipo_frete],
+    ['Email', c.email],
+    ['Telefone', c.telefone],
+  ];
+  document.getElementById('modalBody').innerHTML =
+    fields.map(([l,v])=>`<div class="modal-field"><div class="modal-field-label">${l}</div><div class="modal-field-value">${v||'—'}</div></div>`).join('')
+    + `<div class="modal-leitura">💡 ${c.leitura}</div>`;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(e) { if(e.target.id==='modal') document.getElementById('modal').classList.remove('open'); }
+
+// ═══════════════════════════════════════════════════════
+// CHARTS
+// ═══════════════════════════════════════════════════════
+const PALETTE = ['#00e5a0','#3b82f6','#f59e0b','#a855f7','#ef4444','#22d3ee','#84cc16','#fb7185','#f97316','#8b5cf6'];
+
+function renderCharts() {
+  const withHist = DATA.clientes.filter(c=>c.status==='Com histórico');
+
+  // Top receita
+  const topR = [...withHist].sort((a,b)=>b.receita_total-a.receita_total).slice(0,10);
+  makeBar('chartReceita', topR.map(c=>shortName(c.razao_social)), topR.map(c=>c.receita_total), '#00e5a0', true);
+
+  // Top potencia
+  const topP = [...withHist].sort((a,b)=>b.potencia_total-a.potencia_total).slice(0,10);
+  makeBar('chartPotencia', topP.map(c=>shortName(c.razao_social)), topP.map(c=>c.potencia_total), '#3b82f6', false);
+
+  // Top pedidos
+  const topPed = [...withHist].sort((a,b)=>b.qtd_pedidos-a.qtd_pedidos).slice(0,10);
+  makeBar('chartPedidos', topPed.map(c=>shortName(c.razao_social)), topPed.map(c=>c.qtd_pedidos), '#f59e0b', false);
+
+  // Mais dias sem comprar
+  const topDias = [...withHist].filter(c=>c.dias_ultima_compra!==null).sort((a,b)=>b.dias_ultima_compra-a.dias_ultima_compra).slice(0,10);
+  makeBar('chartDias', topDias.map(c=>shortName(c.razao_social)), topDias.map(c=>c.dias_ultima_compra), '#ef4444', false);
+
+  // Distribuição por cidade
+  const cidades = {};
+  withHist.forEach(c=>{ if(c.cidade!=='Não informado') cidades[c.cidade]=(cidades[c.cidade]||0)+1; });
+  const cidSorted = Object.entries(cidades).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  makeDoughnut('chartCidade', cidSorted.map(x=>x[0]), cidSorted.map(x=>x[1]));
+
+  // Pagamento
+  const pags = {};
+  withHist.forEach(c=>{ if(c.forma_pagamento!=='Não informado') pags[c.forma_pagamento]=(pags[c.forma_pagamento]||0)+1; });
+  const pagSorted = Object.entries(pags).sort((a,b)=>b[1]-a[1]);
+  makeDoughnut('chartPagamento', pagSorted.map(x=>x[0]), pagSorted.map(x=>x[1]));
+
+  // Com vs sem histórico
+  makePie('chartHistorico', ['Com histórico','Sem histórico'], [DATA.kpis.com_historico, DATA.kpis.sem_historico], ['#00e5a0','#ef4444']);
+
+  // Classificação
+  const cls = {'Acima da média':0,'Dentro da média':0,'Abaixo da média':0,'Sem histórico':0};
+  DATA.clientes.forEach(c=>{ cls[c.classificacao]=(cls[c.classificacao]||0)+1; });
+  makePie('chartClass', Object.keys(cls), Object.values(cls), ['#00e5a0','#3b82f6','#f59e0b','#64748b']);
+
+  // Frequência — faixas
+  const faixas = {'1-14 dias':0,'15-30 dias':0,'31-60 dias':0,'61-120 dias':0,'>120 dias':0,'Sem recorrência':0};
+  withHist.forEach(c=>{
+    const f = c.freq_media;
+    if (f==='Sem recorrência'||f==='Não informado') faixas['Sem recorrência']++;
+    else {
+      const d = parseFloat(f);
+      if(d<=14) faixas['1-14 dias']++;
+      else if(d<=30) faixas['15-30 dias']++;
+      else if(d<=60) faixas['31-60 dias']++;
+      else if(d<=120) faixas['61-120 dias']++;
+      else faixas['>120 dias']++;
+    }
+  });
+  makePie('chartFreq', Object.keys(faixas), Object.values(faixas), PALETTE);
+
+  // Ticket médio faixas
+  const tf = {'< R$5k':0,'R$5k-10k':0,'R$10k-20k':0,'R$20k-50k':0,'>R$50k':0};
+  withHist.forEach(c=>{
+    const t = c.ticket_medio;
+    if(t<5000) tf['< R$5k']++;
+    else if(t<10000) tf['R$5k-10k']++;
+    else if(t<20000) tf['R$10k-20k']++;
+    else if(t<50000) tf['R$20k-50k']++;
+    else tf['>R$50k']++;
+  });
+  makeBar('chartTicket', Object.keys(tf), Object.values(tf), '#a855f7', false, true);
+
+  // Vendedor receita
+  const vends = {};
+  withHist.forEach(c=>{ if(c.vendedor!=='Não informado') vends[c.vendedor]=(vends[c.vendedor]||0)+c.receita_total; });
+  const vendSorted = Object.entries(vends).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  makeHBar('chartVendedor', vendSorted.map(x=>x[0].split(' ')[0]+' '+x[0].split(' ')[1]), vendSorted.map(x=>x[1]));
+}
+
+function makeBar(id, labels, data, color, money=false, indexAxis=false) {
+  const ctx = document.getElementById(id).getContext('2d');
+  charts[id] = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: color+'99', borderColor: color, borderWidth: 1, borderRadius: 4 }] },
+    options: { ...baseOpts(), plugins: { legend:{display:false}, tooltip:{callbacks:{label:v=>money?'R$ '+fmt(v.raw):v.raw}} }, scales: { x:{ticks:{color:'#64748b',font:{size:9},maxRotation:40}}, y:{ticks:{color:'#64748b',font:{size:9},callback:v=>money?fmtK(v):v}, grid:{color:'#1a2030'}} } }
+  });
+}
+function makeHBar(id, labels, data) {
+  const ctx = document.getElementById(id).getContext('2d');
+  charts[id] = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: PALETTE.map(c=>c+'99'), borderColor: PALETTE, borderWidth: 1, borderRadius: 4 }] },
+    options: { indexAxis:'y', ...baseOpts(), plugins:{legend:{display:false},tooltip:{callbacks:{label:v=>'R$ '+fmt(v.raw)}}}, scales:{x:{ticks:{color:'#64748b',font:{size:9},callback:v=>fmtK(v)},grid:{color:'#1a2030'}},y:{ticks:{color:'#64748b',font:{size:9}}}} }
+  });
+}
+function makeDoughnut(id, labels, data) {
+  const ctx = document.getElementById(id).getContext('2d');
+  charts[id] = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: PALETTE.map(c=>c+'cc'), borderColor: '#131720', borderWidth: 2 }] },
+    options: { ...baseOpts(), cutout:'60%', plugins:{legend:{position:'right',labels:{color:'#94a3b8',font:{size:9},boxWidth:10,padding:8}}} }
+  });
+}
+function makePie(id, labels, data, colors) {
+  const ctx = document.getElementById(id).getContext('2d');
+  charts[id] = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: colors.map(c=>c+'cc'), borderColor: '#131720', borderWidth: 2 }] },
+    options: { ...baseOpts(), cutout:'55%', plugins:{legend:{position:'right',labels:{color:'#94a3b8',font:{size:9},boxWidth:10,padding:8}}} }
+  });
+}
+function baseOpts() {
+  return { responsive:true, maintainAspectRatio:false, animation:{duration:600}, plugins:{tooltip:{backgroundColor:'#1a2030',titleColor:'#e2e8f0',bodyColor:'#94a3b8',borderColor:'#232b3e',borderWidth:1}} };
+}
+
+// ═══════════════════════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════════════════════
+function exportCSV() {
+  const cols = ['cnpj','razao_social','cidade','uf','vendedor','equipe','status','classificacao','qtd_pedidos','receita_total','potencia_total','ticket_medio','data_cadastro','tempo_cadastro','ultima_compra','dias_ultima_compra','freq_media','forma_pagamento','tipo_frete','email','telefone','leitura'];
+  const header = cols.join(';');
+  const rows = filtered.map(c=>cols.map(col=>{
+    let v = c[col];
+    if (v===null||v===undefined) v='';
+    if (typeof v==='string'&&v.includes(';')) v='"'+v+'"';
+    return v;
+  }).join(';'));
+  const csv = '\uFEFF'+[header,...rows].join('\n');
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'relatorio_evento_goodwe.csv'; a.click();
+}
+
+// ═══════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════
+function fmt(n) { return Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtK(n) { if(n>=1000000) return 'R$'+Math.round(n/1000000)+'M'; if(n>=1000) return 'R$'+Math.round(n/1000)+'k'; return n; }
+function shortName(n) { return n.length>22?n.slice(0,22)+'…':n; }
+</script>
+</body>
+</html>
